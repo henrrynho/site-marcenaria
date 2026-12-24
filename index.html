@@ -42,11 +42,8 @@ nav a:hover{color:var(--brass)}
 @media(max-width:640px){.logo b{font-size:16px}.logo small{letter-spacing:.22em;white-space:nowrap}.hdr-cta{padding:11px 15px;font-size:11px;letter-spacing:.1em;white-space:nowrap}.proj figcaption{flex-direction:column;align-items:flex-start;gap:4px}.proj figcaption span{text-align:left}}
 .hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;color:var(--cream);overflow:hidden;background:var(--walnut)}
 .hero-media{position:absolute;inset:0}
-.hero-media video,.hero-media .slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.hero-media .slide{opacity:0;animation:slide 18s linear infinite}
-.hero-media .slide:nth-child(2){animation-delay:6s}
-.hero-media .slide:nth-child(3){animation-delay:12s}
-@keyframes slide{0%{opacity:0;transform:scale(1.02)}6%{opacity:1}33%{opacity:1}40%{opacity:0;transform:scale(1.09)}100%{opacity:0;transform:scale(1.09)}}
+.hero-media .slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.8s ease}
+.hero-media .slide.on{opacity:1}
 .hero-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,8,5,.42),rgba(13,8,5,.05) 38%,rgba(13,8,5,.28) 62%,rgba(13,8,5,.86))}
 .hero-in{position:relative;z-index:2;padding:120px clamp(18px,4vw,52px) 0}
 .hero-kicker{display:flex;align-items:center;gap:14px;font-size:12px;letter-spacing:.34em;text-transform:uppercase;font-weight:600;color:#ecd9b8}
@@ -80,7 +77,7 @@ h2 em{font-family:var(--serif);font-style:italic;font-weight:500;text-transform:
 .reveal{opacity:1;transition:opacity .9s ease}
 .reveal.pre{opacity:1}
 .reveal.in{opacity:1}
-@media(prefers-reduced-motion:reduce){.hero-media .slide{animation:none}.hero-media .slide:first-child{opacity:1}.reveal{opacity:1;transition:none}html{scroll-behavior:auto}.bar{display:none}}
+@media(prefers-reduced-motion:reduce){.hero-media .slide{transition:none}.hero-media .slide:first-child{opacity:1}.reveal{opacity:1;transition:none}html{scroll-behavior:auto}.bar{display:none}}
 .mani-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:clamp(28px,6vw,90px);align-items:start}
 .mani-big{font-family:var(--serif);font-size:clamp(30px,4.2vw,56px);line-height:1.22;font-weight:500;margin-top:26px}
 .mani-big em{color:var(--caramel)}
@@ -123,8 +120,8 @@ h2 em{font-family:var(--serif);font-style:italic;font-weight:500;text-transform:
 .projects{background:var(--paper)}
 .proj-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(14px,2.4vw,30px);margin-top:56px}
 .proj{position:relative;overflow:hidden;background:var(--walnut)}
-.proj img{width:100%;height:100%;object-fit:cover;transition:transform 1.1s cubic-bezier(.22,1,.36,1)}
-.proj:hover img{transform:scale(1.045)}
+.proj img{width:100%;height:100%;object-fit:cover;transition:filter .6s ease}
+@media(hover:hover) and (pointer:fine){.proj:hover img{filter:brightness(1.07)}}
 .proj figcaption{position:absolute;left:0;right:0;bottom:0;padding:44px 22px 18px;color:var(--cream);background:linear-gradient(transparent,rgba(13,8,5,.82));display:flex;justify-content:space-between;align-items:flex-end;gap:14px}
 .proj figcaption b{font-size:17px;text-transform:uppercase;letter-spacing:.06em;line-height:1.3}
 .proj figcaption span{font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:#e8c890;text-align:right;flex:none}
@@ -270,9 +267,9 @@ footer li a:hover{color:#e8c890}
 <main id="inicio">
 <div class="hero" id="hero">
   <div class="hero-media" id="heroMedia">
-    <img class="slide" src="assets/foto-f790307a838b.webp" alt="Cozinha planejada em nogueira com ilha de mármore e detalhes em latão" fetchpriority="high">
-    <img class="slide" src="assets/foto-f411a623a238.jpg" alt="Closet sob medida em madeira com iluminação embutida" loading="lazy">
-    <img class="slide" src="assets/foto-8f2d7d7aaac9.jpg" alt="Painel de madeira para TV com rack suspenso e iluminação indireta" loading="lazy">
+    <img class="slide on" src="assets/foto-f790307a838b.webp" alt="Cozinha planejada em nogueira com ilha de mármore e detalhes em latão" fetchpriority="high">
+    <img class="slide" data-src="assets/foto-f411a623a238.jpg" alt="Closet sob medida em madeira com iluminação embutida">
+    <img class="slide" data-src="assets/foto-8f2d7d7aaac9.jpg" alt="Painel de madeira para TV com rack suspenso e iluminação indireta">
   </div>
   <div class="hero-shade"></div>
   <div class="hero-in">
@@ -547,18 +544,28 @@ new IntersectionObserver(function(es){es.forEach(function(e){$("#hdr").classList
 var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.remove("pre");e.target.classList.add("in");io.unobserve(e.target)}})},{threshold:.08,rootMargin:"0px 0px 120px 0px"});
 $$(".reveal").forEach(function(el){if(el.getBoundingClientRect().top>window.innerHeight*.92)el.classList.add("pre");io.observe(el)});
 setTimeout(function(){$$(".reveal.pre").forEach(function(el){if(el.getBoundingClientRect().top<window.innerHeight)el.classList.remove("pre")})},2500);
-/* filme só no desktop — mobile usa slideshow leve, nenhum vídeo é baixado */
+/* hero: fotos paradas em tela cheia, troca só com crossfade de opacidade.
+   Sem zoom, sem pan, sem vídeo — imagem 100% estática e nítida enquanto exibida,
+   no desktop e no mobile. */
 (function(){
-  var wide=window.matchMedia("(min-width:861px)").matches;
+  var slides=$$("#heroMedia .slide");
+  if(slides.length<2)return;
   var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var saveData=navigator.connection&&navigator.connection.saveData;
-  if(!wide||reduced||saveData)return;
-  var v=document.createElement("video");
-  v.src="assets/filme-9bf322961799.mp4";v.autoplay=true;v.muted=true;v.loop=true;v.playsInline=true;
-  v.setAttribute("aria-hidden","true");
-  v.addEventListener("canplay",function(){$$("#heroMedia .slide").forEach(function(s){s.style.display="none"})});
-  v.addEventListener("error",function(){v.remove()});
-  $("#heroMedia").appendChild(v);
+  if(reduced||saveData)return; /* fica só a primeira foto, parada */
+  slides.forEach(function(s){var src=s.getAttribute("data-src");if(src)s.src=src});
+  var cur=0,z=1,heroVisible=true;
+  new IntersectionObserver(function(es){heroVisible=es[0].isIntersecting}).observe($("#hero"));
+  setInterval(function(){
+    if(document.hidden||!heroVisible)return;
+    var prev=slides[cur];
+    cur=(cur+1)%slides.length;
+    var next=slides[cur];
+    if(!next.complete||!next.naturalWidth){cur=(cur+slides.length-1)%slides.length;return}
+    next.style.zIndex=++z;
+    next.classList.add("on");
+    setTimeout(function(){prev.classList.remove("on")},1900);
+  },7000);
 })();
 var SERVICES=[
  {t:"Cozinhas planejadas",tag:"O coração da casa",img:"assets/foto-f790307a838b.webp",d:"Cozinha boa é a que acompanha o seu jeito de cozinhar: bancada livre onde você prepara, panela perto do fogão, despensa que não vira buraco negro. O projeto nasce da sua rotina e das medidas reais da parede — inclusive daquele canto que o módulo pronto desperdiça.",items:["Armários inferiores e aéreos sob medida","Gavetas reforçadas para panelas e talheres","Nicho para forno, micro-ondas e geladeira","Despensa e canto aproveitado de verdade"]},
